@@ -1,0 +1,79 @@
+# Build directories
+/out/
+/build/
+/cmake-build-*/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+DartConfiguration.tcl
+Testing/
+compile_commands.json
+/CMakeUserPresets.json
+
+# Ninja generated files
+.ninja_deps
+.ninja_log
+*.ninja
+
+# CPM dependency cache
+/.cpm-cache/
+
+# Project generated output
+/results/
+
+# Local executable targets
+/fitLTC
+/fitLTC.exe
+/plot
+/plot.exe
+
+# Compiler and linker artifacts
+*.o
+*.obj
+*.lo
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.idb
+*.iobj
+*.ipdb
+*.exp
+*.map
+*.rsp
+*.gcda
+*.gcno
+*.gcov
+
+# Visual Studio user files
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.VC.opendb
+CMakeLists.txt.user
+
+# VS Code generated files
+.vscode/compile_commands.json
+.vscode/.browse.VC.db*
+.vscode/ipch/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+*.swp
+*.orig
