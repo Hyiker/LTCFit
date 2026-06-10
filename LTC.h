@@ -12,6 +12,8 @@ struct LTC {
 
 	// lobe amplitude
 	float amplitude;
+	// fresnel term
+	float fresnel;
 
 	// parametric representation
 	float m11, m22, m13, m23;

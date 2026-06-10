@@ -36,6 +36,7 @@ target_sources(fitLTC
         brdf.h
         brdf_beckmann.h
         brdf_disneyDiffuse.h
+        brdf_frostbiteDiffuse.h
         brdf_ggx.h
         CImg.h
         dds.h

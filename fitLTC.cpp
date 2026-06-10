@@ -6,12 +6,14 @@ using namespace glm;
 #include <algorithm>
 #include <fstream>
 #include <iomanip>
+#include <iostream>
 
 #include "LTC.h"
 #include "brdf.h"
 #include "brdf_ggx.h"
 #include "brdf_beckmann.h"
 #include "Brdf_disneyDiffuse.h"
+#include "brdf_frostbiteDiffuse.h"
 
 #include "nelder_mead.h"
 
@@ -26,10 +28,11 @@ const int Nsample = 50;
 const float MIN_ALPHA = 0.0001f;
 
 
-// compute the norm (albedo) of the BRDF
-float computeNorm(const Brdf& brdf, const vec3& V, const float alpha)
+// compute the norm (albedo) and fresnel of the BRDF
+void computeNorm(const Brdf& brdf, const vec3& V, const float alpha, float& norm, float& fresnel)
 {
-	float norm = 0.0;
+	norm = 0.0f;
+	fresnel = 0.0f;
 
 	for(int j = 0 ; j < Nsample ; ++j)
 	for(int i = 0 ; i < Nsample ; ++i)
@@ -39,6 +42,7 @@ float computeNorm(const Brdf& brdf, const vec3& V, const float alpha)
 
 		// sample
 		const vec3 L = brdf.sample(V, alpha, U1, U2);
+		const vec3 H = normalize(V+L);
 
 		// eval
 		float pdf;
@@ -46,9 +50,12 @@ float computeNorm(const Brdf& brdf, const vec3& V, const float alpha)
 
 		// accumulate
 		norm += (pdf > 0) ? eval / pdf : 0.0f;
+		fresnel += (pdf > 0) ? eval / pdf * std::pow<float>(1.0f - dot(V,H), 5.0f) : 0.0f;
+
 	}
 
-	return norm / (float)(Nsample*Nsample);
+	norm /= (float)(Nsample*Nsample);
+	fresnel /= (float)(Nsample*Nsample);
 }
 
 // compute the average direction of the BRDF
@@ -202,12 +209,12 @@ void fitTab(mat3 * tab, vec2 * tabAmplitude, const int N, const Brdf& brdf)
 		float roughness = a / float(N-1);
 		float alpha = std::max<float>(roughness*roughness, MIN_ALPHA);
 
-		cout << "a = " << a << "\t t = " << t  << endl;
-		cout << "alpha = " << alpha << "\t theta = " << theta << endl;
-		cout << endl;
+		std::cout << "a = " << a << "\t t = " << t  << std::endl;
+		std::cout << "alpha = " << alpha << "\t theta = " << theta << std::endl;
+		std::cout << std::endl;
 
-		ltc.amplitude = computeNorm(brdf, V, alpha); 
-		const vec3 averageDir = computeAverageDir(brdf, V, alpha);		
+		computeNorm(brdf, V, alpha, ltc.amplitude, ltc.fresnel);
+		const vec3 averageDir = computeAverageDir(brdf, V, alpha);
 		bool isotropic;
 
 		// 1. first guess for the fit
@@ -258,7 +265,7 @@ void fitTab(mat3 * tab, vec2 * tabAmplitude, const int N, const Brdf& brdf)
 		// copy data
 		tab[a + t*N] = ltc.M;
 		tabAmplitude[a + t*N][0] = ltc.amplitude;
-		tabAmplitude[a + t*N][1] = 0;
+		tabAmplitude[a + t*N][1] = ltc.fresnel;
 
 		// kill useless coefs in matrix and normalize
 		tab[a+t*N][0][1] = 0;
@@ -267,10 +274,10 @@ void fitTab(mat3 * tab, vec2 * tabAmplitude, const int N, const Brdf& brdf)
 		tab[a+t*N][1][2] = 0;
 		tab[a+t*N] = 1.0f / tab[a+t*N][2][2] * tab[a+t*N];
 
-		cout << tab[a+t*N][0][0] << "\t " << tab[a+t*N][1][0] << "\t " << tab[a+t*N][2][0] << endl;
-		cout << tab[a+t*N][0][1] << "\t " << tab[a+t*N][1][1] << "\t " << tab[a+t*N][2][1] << endl;
-		cout << tab[a+t*N][0][2] << "\t " << tab[a+t*N][1][2] << "\t " << tab[a+t*N][2][2] << endl;
-		cout << endl;
+		std::cout << tab[a+t*N][0][0] << "\t " << tab[a+t*N][1][0] << "\t " << tab[a+t*N][2][0] << std::endl;
+		std::cout << tab[a+t*N][0][1] << "\t " << tab[a+t*N][1][1] << "\t " << tab[a+t*N][2][1] << std::endl;
+		std::cout << tab[a+t*N][0][2] << "\t " << tab[a+t*N][1][2] << "\t " << tab[a+t*N][2][2] << std::endl;
+		std::cout << std::endl;
 	}
 }
 
@@ -278,9 +285,10 @@ void fitTab(mat3 * tab, vec2 * tabAmplitude, const int N, const Brdf& brdf)
 int main(int argc, char* argv[])
 {
 	// BRDF to fit
-	BrdfGGX brdf;
+	// BrdfGGX brdf;
 	//BrdfBeckmann brdf;
 	//BrdfDisneyDiffuse brdf;
+	BrdfFrostbiteDiffuse brdf;
 	
 	// allocate data
 	mat3 * tab = new mat3[N*N];
